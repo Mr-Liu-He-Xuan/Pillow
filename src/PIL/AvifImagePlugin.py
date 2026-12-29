@@ -191,7 +191,13 @@ def _save(
 
     icc_profile = info.get("icc_profile", im.info.get("icc_profile"))
     exif_orientation = 1
-    if exif := info.get("exif"):
+    exif = info.get("exif")
+    if isinstance(exif, Image.Exif):
+        # An Exif object with data only in its sub-IFDs has a length of 0
+        has_exif = bool(exif) or any(exif._ifds.values())
+    else:
+        has_exif = bool(exif)
+    if has_exif:
         if isinstance(exif, Image.Exif):
             exif_data = exif
         else:
@@ -200,7 +206,11 @@ def _save(
         if ExifTags.Base.Orientation in exif_data:
             exif_orientation = exif_data.pop(ExifTags.Base.Orientation)
             try:
-                exif = exif_data.tobytes() if exif_data else b""
+                exif = (
+                    exif_data.tobytes()
+                    if exif_data or any(exif_data._ifds.values())
+                    else b""
+                )
             finally:
                 exif_data[ExifTags.Base.Orientation] = exif_orientation
         elif isinstance(exif, Image.Exif):

@@ -1611,9 +1611,14 @@ def _save(
                 chunks.remove(cid)
                 chunk(fp, cid, data)
 
-    if exif := im.encoderinfo.get("exif"):
-        if isinstance(exif, Image.Exif):
+    exif = im.encoderinfo.get("exif")
+    if isinstance(exif, Image.Exif):
+        # An Exif object with data only in its sub-IFDs has a length of 0
+        if exif or any(exif._ifds.values()):
             exif = exif.tobytes(8)
+        else:
+            exif = None
+    if exif:
         if exif.startswith(b"Exif\x00\x00"):
             exif = exif[6:]
         chunk(fp, b"eXIf", exif)

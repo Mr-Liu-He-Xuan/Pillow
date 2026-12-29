@@ -10,6 +10,7 @@ import pytest
 
 from PIL import (
     AvifImagePlugin,
+    ExifTags,
     GifImagePlugin,
     Image,
     ImageDraw,
@@ -365,6 +366,19 @@ class TestFileAvif:
 
         with Image.open(test_file) as reloaded:
             assert reloaded.info["exif"] == exif_data
+
+    @pytest.mark.parametrize("orientation", (None, 1))
+    def test_exif_save_ifd_only(self, tmp_path: Path, orientation: int | None) -> None:
+        exif = Image.Exif()
+        exif.get_ifd(ExifTags.IFD.GPSInfo)[1] = "N"
+        if orientation is not None:
+            exif[ExifTags.Base.Orientation] = orientation
+        with Image.open(TEST_AVIF_FILE) as im:
+            test_file = tmp_path / "temp.avif"
+            im.save(test_file, exif=exif)
+
+        with Image.open(test_file) as reloaded:
+            assert reloaded.getexif().get_ifd(ExifTags.IFD.GPSInfo) == {1: "N"}
 
     def test_exif_invalid(self, tmp_path: Path) -> None:
         with Image.open(TEST_AVIF_FILE) as im:

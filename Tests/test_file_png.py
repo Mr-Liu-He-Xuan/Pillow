@@ -10,7 +10,7 @@ from typing import Any, cast
 
 import pytest
 
-from PIL import Image, ImageFile, PngImagePlugin, features
+from PIL import ExifTags, Image, ImageFile, PngImagePlugin, features
 
 from .helper import (
     assert_image,
@@ -1038,6 +1038,17 @@ def test_exif_save(tmp_path: Path) -> None:
         exif_data = reloaded._getexif()
     assert exif_data is not None
     assert exif_data[274] == 1
+
+
+def test_exif_save_ifd_only(tmp_path: Path) -> None:
+    exif = Image.Exif()
+    exif.get_ifd(ExifTags.IFD.GPSInfo)[1] = "N"
+    test_file = tmp_path / "temp.png"
+    Image.new("RGB", (1, 1)).save(test_file, exif=exif)
+
+    with Image.open(test_file) as reloaded:
+        assert isinstance(reloaded, PngImagePlugin.PngImageFile)
+        assert reloaded.getexif().get_ifd(ExifTags.IFD.GPSInfo) == {1: "N"}
 
 
 def test_exif_from_jpg(tmp_path: Path) -> None:
